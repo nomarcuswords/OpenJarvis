@@ -14,7 +14,10 @@ function applyTheme() {
     const raw = localStorage.getItem('openjarvis-settings');
     const settings = raw ? JSON.parse(raw) : {};
     const theme = settings.theme || 'system';
-    if (theme === 'dark') {
+    if (theme === 'hud') {
+      document.documentElement.classList.add('dark', 'hud');
+      document.documentElement.classList.remove('light');
+    } else if (theme === 'dark') {
       document.documentElement.classList.add('dark');
       document.documentElement.classList.remove('light');
     } else if (theme === 'light') {

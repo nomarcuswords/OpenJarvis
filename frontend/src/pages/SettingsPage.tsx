@@ -17,6 +17,7 @@ import {
   Search,
   Brain,
   RefreshCw,
+  Scan,
 } from 'lucide-react';
 import { useAppStore, type ThemeMode } from '../lib/store';
 import { deviceTimeZone, listTimeZones, resolveTimeZone, utcOffsetLabel } from '../lib/timezone';
@@ -284,6 +285,7 @@ const themeOptions: { value: ThemeMode; label: string; icon: typeof Sun }[] = [
   { value: 'light', label: 'Light', icon: Sun },
   { value: 'dark', label: 'Dark', icon: Moon },
   { value: 'system', label: 'System', icon: Monitor },
+  { value: 'hud', label: 'HUD', icon: Scan },
 ];
 
 export function SettingsPage() {
