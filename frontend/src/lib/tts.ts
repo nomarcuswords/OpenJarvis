@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { synthesizeSpeech, fetchTtsHealth } from './api';
 import { toSpeakableText } from './message-text';
+import { envelopeFromBlob, levelAt, type SpeechEnvelope } from './speech-envelope';
 
 export type TtsState = 'idle' | 'loading' | 'speaking';
 
@@ -35,6 +36,17 @@ let objectUrl: string | null = null;
 let controller: AbortController | null = null;
 let token = 0;
 let healthProbe: Promise<void> | null = null;
+/** Loudness of the clip now playing, for the HUD orb. Decoded off to the side. */
+let envelope: SpeechEnvelope | null = null;
+
+/**
+ * How loud the reply being spoken is right now (0..1), or null when nothing is
+ * playing. Falls back to a steady 0.5 while the envelope is still decoding.
+ */
+export function getSpeechLevel(): number | null {
+  if (!audio || audio.paused || audio.ended) return null;
+  return envelope ? levelAt(envelope, audio.currentTime) : 0.5;
+}
 
 /** Only a stream ending in the active conversation may trigger autoplay. */
 export function shouldAutoplayFinishedReply(
@@ -53,6 +65,7 @@ export function shouldAutoplayFinishedReply(
 }
 
 function teardown(): void {
+  envelope = null;
   if (audio) {
     // Detach first: clearing src re-runs the media load algorithm, which fails
     // on an empty source and dispatches an `error` event. With the handler
@@ -115,6 +128,10 @@ export const useTtsStore = create<TtsStore>((set, get) => ({
     try {
       const blob = await synthesizeSpeech(trimmed, { signal: ac.signal });
       if (mine !== token) return;
+
+      void envelopeFromBlob(blob).then((env) => {
+        if (mine === token) envelope = env;
+      });
 
       const url = URL.createObjectURL(blob);
       objectUrl = url;

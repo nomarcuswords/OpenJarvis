@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { MessageBubble } from './MessageBubble';
 import { InputArea } from './InputArea';
 import { StreamingDots } from './StreamingDots';
+import { HudOrb } from './HudOrb';
 import { useAppStore } from '../../lib/store';
 import { shouldAutoplayFinishedReply, useTtsStore } from '../../lib/tts';
 import { stripThinkTags } from '../../lib/message-text';
@@ -22,6 +23,7 @@ export function ChatArea() {
   const streamState = useAppStore((s) => s.streamState);
   const systemPanelOpen = useAppStore((s) => s.systemPanelOpen);
   const toggleSystemPanel = useAppStore((s) => s.toggleSystemPanel);
+  const hud = useAppStore((s) => s.settings.theme === 'hud');
   const navigate = useNavigate();
   const listRef = useRef<HTMLDivElement>(null);
   const shouldAutoScroll = useRef(true);
@@ -182,12 +184,18 @@ export function ChatArea() {
       >
         {isEmpty ? (
           <div className="flex flex-col items-center justify-center h-full px-4">
-            <div
-              className="w-12 h-12 rounded-2xl flex items-center justify-center mb-4"
-              style={{ background: 'var(--color-accent-subtle)', color: 'var(--color-accent)' }}
-            >
-              <Sparkles size={24} />
-            </div>
+            {hud ? (
+              <div className="mb-4">
+                <HudOrb size={220} />
+              </div>
+            ) : (
+              <div
+                className="w-12 h-12 rounded-2xl flex items-center justify-center mb-4"
+                style={{ background: 'var(--color-accent-subtle)', color: 'var(--color-accent)' }}
+              >
+                <Sparkles size={24} />
+              </div>
+            )}
             <h2 className="text-xl font-semibold mb-2" style={{ color: 'var(--color-text)' }}>
               {getGreeting()}
             </h2>
@@ -255,6 +263,11 @@ export function ChatArea() {
           </div>
         )}
       </div>
+      {hud && !isEmpty && (
+        <div className="flex justify-center shrink-0 -mb-1">
+          <HudOrb size={84} />
+        </div>
+      )}
       <InputArea />
     </div>
   );
