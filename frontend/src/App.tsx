@@ -14,6 +14,8 @@ import { Toaster } from './components/ui/sonner';
 import { useAppStore } from './lib/store';
 import { fetchModels, fetchServerInfo, fetchSavings, submitSavings, isTauri } from './lib/api';
 import { OptInModal } from './components/OptInModal';
+import { BootSequence } from './components/BootSequence';
+import { BOOT_SEEN_KEY, REPLAY_BOOT_EVENT } from './lib/boot-checks';
 import { UpdateChecker } from './components/Desktop/UpdateChecker';
 import { track, hashId } from './lib/analytics';
 import { offerAnalyticsChoice } from './lib/analytics-invitation';
@@ -47,6 +49,20 @@ export default function App() {
   const setOptInModalOpen = useAppStore((s) => s.setOptInModalOpen);
   const markOptInModalSeen = useAppStore((s) => s.markOptInModalSeen);
   const savings = useAppStore((s) => s.savings);
+
+  // HUD boot sequence: once per browser session, replayable from Settings.
+  const [booting, setBooting] = useState(() => {
+    try { return sessionStorage.getItem(BOOT_SEEN_KEY) !== '1'; } catch { return true; }
+  });
+  const finishBoot = useCallback(() => {
+    setBooting(false);
+    try { sessionStorage.setItem(BOOT_SEEN_KEY, '1'); } catch { /* storage unavailable */ }
+  }, []);
+  useEffect(() => {
+    const replay = () => setBooting(true);
+    window.addEventListener(REPLAY_BOOT_EVENT, replay);
+    return () => window.removeEventListener(REPLAY_BOOT_EVENT, replay);
+  }, []);
 
   // Apply theme class to <html>
   useEffect(() => {
@@ -189,6 +205,8 @@ export default function App() {
     return <SetupScreen onReady={handleSetupReady} />;
   }
 
+  const showBoot = booting && settings.theme === 'hud' && settings.hudBootSequence;
+
   return (
     <>
       <UpdateChecker />
@@ -205,9 +223,11 @@ export default function App() {
       </Routes>
       <Toaster position="bottom-right" />
       {commandPaletteOpen && <CommandPalette />}
-      {optInModalOpen && (
+      {/* Hold the first-run analytics dialog until the boot sequence is done. */}
+      {optInModalOpen && !showBoot && (
         <OptInModal onClose={() => setOptInModalOpen(false)} />
       )}
+      {showBoot && <BootSequence onDone={finishBoot} />}
     </>
   );
 }

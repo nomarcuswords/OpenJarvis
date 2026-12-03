@@ -20,6 +20,7 @@ import {
   Scan,
 } from 'lucide-react';
 import { useAppStore, type ThemeMode } from '../lib/store';
+import { REPLAY_BOOT_EVENT } from '../lib/boot-checks';
 import { deviceTimeZone, listTimeZones, resolveTimeZone, utcOffsetLabel } from '../lib/timezone';
 import {
   checkHealth,
@@ -504,6 +505,42 @@ export function SettingsPage() {
                 })}
               </div>
             </SettingRow>
+            {settings.theme === 'hud' && (
+              <SettingRow label="Boot sequence" description="Run system checks with an animated startup when the app opens">
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={() => window.dispatchEvent(new Event(REPLAY_BOOT_EVENT))}
+                    disabled={!settings.hudBootSequence}
+                    className="text-xs px-2.5 py-1 rounded-md cursor-pointer"
+                    style={{
+                      border: '1px solid var(--color-border)',
+                      color: 'var(--color-text-secondary)',
+                      background: 'transparent',
+                      opacity: settings.hudBootSequence ? 1 : 0.4,
+                    }}
+                  >
+                    Replay
+                  </button>
+                  <button
+                    onClick={() => { updateSettings({ hudBootSequence: !settings.hudBootSequence }); showSaved(); }}
+                    className="relative w-11 h-6 rounded-full transition-colors cursor-pointer"
+                    aria-label="Boot sequence"
+                    aria-pressed={settings.hudBootSequence}
+                    style={{
+                      background: settings.hudBootSequence ? 'var(--color-accent)' : 'var(--color-bg-tertiary)',
+                    }}
+                  >
+                    <span
+                      className="absolute top-0.5 left-0.5 w-5 h-5 rounded-full transition-transform bg-white"
+                      style={{
+                        transform: settings.hudBootSequence ? 'translateX(20px)' : 'translateX(0)',
+                        boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
+                      }}
+                    />
+                  </button>
+                </div>
+              </SettingRow>
+            )}
             <SettingRow label="Font size">
               <select
                 value={settings.fontSize}
